@@ -1,0 +1,131 @@
+// Schéma BTP — PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleUtilisateur {
+  ADMIN
+  MANAGER
+  COMPTABLE
+  LECTURE_SEULE
+}
+
+enum StatutChantier {
+  PLANIFIE
+  EN_COURS
+  TERMINE
+  SUSPENDU
+}
+
+enum StatutDevis {
+  BROUILLON
+  ENVOYE
+  ACCEPTE
+  REFUSE
+}
+
+enum StatutFacture {
+  BROUILLON
+  ENVOYEE
+  PAYEE
+  EN_RETARD
+  ANNULEE
+}
+
+model User {
+  id        String            @id @default(cuid())
+  email     String            @unique
+  password  String
+  role      RoleUtilisateur   @default(LECTURE_SEULE)
+  nom       String
+  prenom    String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@map("users")
+}
+
+model Client {
+  id        String     @id @default(cuid())
+  nom       String
+  email     String?
+  telephone String?
+  adresse   String?
+  chantiers Chantier[]
+  devis     Devis[]
+  factures  Facture[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("clients")
+}
+
+model Chantier {
+  id         String          @id @default(cuid())
+  nom        String
+  adresse    String?
+  dateDebut  DateTime?
+  dateFin    DateTime?
+  statut     StatutChantier  @default(PLANIFIE)
+  clientId   String
+  budget     Float           @default(0)
+  client     Client          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  devis      Devis[]
+  factures   Facture[]
+  ouvriers   Ouvrier[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@map("chantiers")
+}
+
+model Devis {
+  id         String       @id @default(cuid())
+  numero     String       @unique
+  montant    Float        @default(0)
+  statut     StatutDevis  @default(BROUILLON)
+  chantierId String
+  clientId   String
+  chantier   Chantier     @relation(fields: [chantierId], references: [id], onDelete: Cascade)
+  client     Client       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@map("devis")
+}
+
+model Facture {
+  id           String         @id @default(cuid())
+  numero       String         @unique
+  montant      Float          @default(0)
+  statut       StatutFacture  @default(BROUILLON)
+  dateEcheance DateTime?
+  chantierId   String
+  clientId     String
+  chantier     Chantier       @relation(fields: [chantierId], references: [id], onDelete: Cascade)
+  client       Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@map("factures")
+}
+
+model Ouvrier {
+  id          String    @id @default(cuid())
+  nom         String
+  prenom      String
+  metier      String
+  tauxHoraire Float     @default(0)
+  chantierId  String?
+  chantier    Chantier? @relation(fields: [chantierId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("ouvriers")
+}
